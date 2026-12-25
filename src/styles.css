@@ -1,0 +1,1381 @@
+/* dsh-apple-sidebar — Apple-inspired glass, graphite and SF-blue palette. */
+
+.das-root {
+  --das-bg: #0e1014;
+  --das-text: #f5f5f7;
+  --das-text-2: #b2b3bb;
+  --das-text-3: #80818b;
+  --das-card: rgba(28, 30, 36, 0.76);
+  --das-border: rgba(255, 255, 255, 0.075);
+  --das-hairline: rgba(255, 255, 255, 0.065);
+  --das-shadow: 0 22px 46px -26px rgba(0, 0, 0, 0.82), 0 3px 10px -4px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --das-chip-bg: rgba(255, 255, 255, 0.045);
+  --das-control-bg: rgba(255, 255, 255, 0.055);
+  --das-control-hover: rgba(255, 255, 255, 0.11);
+  --das-icon-bg: rgba(108, 184, 255, 0.1);
+  --das-accent: #68c1ff;
+  --das-green: #41d77b;
+  --das-green-text: #66e398;
+  --das-green-bg: rgba(48, 209, 88, 0.11);
+  --das-green-border: rgba(48, 209, 88, 0.18);
+  --das-badge-bg: rgba(255, 255, 255, 0.065);
+  --das-subtle-bg: rgba(255, 255, 255, 0.035);
+  --das-code-bg: rgba(0, 0, 0, 0.24);
+  --das-skeleton-a: rgba(255, 255, 255, 0.06);
+  --das-skeleton-b: rgba(255, 255, 255, 0.13);
+  --das-danger: #ff9b8a;
+  --das-focus: rgba(100, 210, 255, 0.86);
+  --das-scrollbar: rgba(255, 255, 255, 0.17);
+  --das-glow-1: rgba(10, 132, 255, 0.18);
+  --das-glow-2: rgba(121, 87, 255, 0.12);
+
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--das-text);
+  background: var(--das-bg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  container-type: inline-size;
+  container-name: das;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--das-scrollbar) transparent;
+}
+
+.das-root[data-das-theme="light"] {
+  --das-bg: #f2f3f8;
+  --das-text: #17181b;
+  --das-text-2: #5d5f67;
+  --das-text-3: #8a8c94;
+  --das-card: rgba(255, 255, 255, 0.74);
+  --das-border: rgba(15, 23, 42, 0.065);
+  --das-hairline: rgba(15, 23, 42, 0.055);
+  --das-shadow: 0 25px 45px -28px rgba(23, 28, 48, 0.32), 0 4px 12px -6px rgba(23, 28, 48, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --das-chip-bg: rgba(255, 255, 255, 0.56);
+  --das-control-bg: rgba(15, 23, 42, 0.045);
+  --das-control-hover: rgba(15, 23, 42, 0.085);
+  --das-icon-bg: rgba(0, 122, 255, 0.09);
+  --das-accent: #007aff;
+  --das-green: #2fbf62;
+  --das-green-text: #187b3c;
+  --das-green-bg: rgba(52, 199, 89, 0.12);
+  --das-green-border: rgba(52, 199, 89, 0.2);
+  --das-badge-bg: rgba(15, 23, 42, 0.055);
+  --das-subtle-bg: rgba(15, 23, 42, 0.035);
+  --das-code-bg: rgba(15, 23, 42, 0.045);
+  --das-skeleton-a: rgba(15, 23, 42, 0.06);
+  --das-skeleton-b: rgba(15, 23, 42, 0.12);
+  --das-danger: #c4321c;
+  --das-focus: rgba(0, 122, 255, 0.76);
+  --das-scrollbar: rgba(15, 23, 42, 0.2);
+  --das-glow-1: rgba(0, 122, 255, 0.13);
+  --das-glow-2: rgba(150, 80, 255, 0.1);
+  color-scheme: light;
+}
+
+.das-root *,
+.das-root *::before,
+.das-root *::after {
+  box-sizing: border-box;
+}
+
+.das-root h1,
+.das-root h2,
+.das-root p {
+  margin: 0;
+  padding: 0;
+}
+
+.das-root button {
+  font-family: inherit;
+}
+
+.das-root ::selection {
+  background: color-mix(in srgb, var(--das-accent) 34%, transparent);
+}
+
+.das-root :focus-visible {
+  outline: 2px solid var(--das-focus);
+  outline-offset: 2px;
+}
+
+.das-root::-webkit-scrollbar {
+  width: 8px;
+}
+
+.das-root::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.das-root::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: var(--das-scrollbar);
+  background-clip: content-box;
+}
+
+.das-glow {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(30px);
+}
+
+.das-glow-one {
+  top: -88px;
+  right: -64px;
+  width: 230px;
+  height: 230px;
+  background: radial-gradient(circle, var(--das-glow-1) 0%, transparent 70%);
+}
+
+.das-glow-two {
+  top: 292px;
+  left: -112px;
+  width: 240px;
+  height: 260px;
+  background: radial-gradient(circle, var(--das-glow-2) 0%, transparent 70%);
+}
+
+.das-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 18px 14px 20px;
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.das-header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 2px 3px 3px;
+}
+
+.das-brand-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: radial-gradient(125% 125% at 18% 0%, #8ddbff 0%, #359dff 34%, #0874ff 67%, #2347da 100%);
+  box-shadow: 0 9px 20px -9px rgba(10, 132, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+}
+
+.das-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.das-title {
+  color: var(--das-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.das-subtitle {
+  color: var(--das-text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.025em;
+}
+
+.das-live-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--das-border);
+  border-radius: 999px;
+  color: var(--das-text-2);
+  background: var(--das-chip-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.das-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--das-green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--das-green) 16%, transparent);
+  animation: das-breathe 2.4s ease-in-out infinite;
+}
+
+/* Shared card -------------------------------------------------------------- */
+
+.das-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--das-border);
+  border-radius: 26px;
+  background: var(--das-card);
+  box-shadow: var(--das-shadow);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  backdrop-filter: blur(26px) saturate(1.35);
+}
+
+/* Hero / spend -------------------------------------------------------------- */
+
+.das-hero-card {
+  overflow: hidden;
+  padding: 17px 18px 15px;
+  border-color: rgba(255, 255, 255, 0.11);
+  border-radius: 28px;
+  color: #fff;
+  background: linear-gradient(145deg, #353842 0%, #1d1f26 42%, #121419 100%);
+  box-shadow: 0 26px 48px -24px rgba(0, 0, 0, 0.74), 0 4px 14px -4px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.das-root[data-das-theme="light"] .das-hero-card {
+  box-shadow: 0 25px 38px -24px rgba(17, 25, 48, 0.5), 0 5px 14px -5px rgba(17, 25, 48, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.17);
+}
+
+.das-hero-orb {
+  position: absolute;
+  top: -106px;
+  right: -68px;
+  width: 216px;
+  height: 216px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 36% 38%,
+    rgba(151, 231, 255, 0.86) 0%,
+    rgba(47, 138, 255, 0.68) 28%,
+    rgba(70, 80, 240, 0.4) 48%,
+    rgba(70, 80, 240, 0) 70%
+  );
+  filter: blur(2px);
+  opacity: 0.62;
+}
+
+.das-hero-ring {
+  position: absolute;
+  top: -103px;
+  right: -96px;
+  width: 260px;
+  height: 260px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.das-hero-ring::after {
+  position: absolute;
+  inset: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 50%;
+  content: "";
+}
+
+.das-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.das-hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.das-hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(235, 235, 245, 0.76);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.das-estimate-chip {
+  flex: none;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  color: rgba(235, 235, 245, 0.68);
+  background: rgba(255, 255, 255, 0.055);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+}
+
+.das-cost {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
+.das-currency {
+  color: rgba(245, 245, 247, 0.86);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.das-cost-number {
+  color: #fff;
+  font-size: 45px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.08;
+  letter-spacing: -0.046em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.22);
+}
+
+.das-hero-caption {
+  margin-top: 2px;
+  color: rgba(235, 235, 245, 0.5);
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+
+.das-hero-divider {
+  height: 1px;
+  margin: 13px 0 12px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.12) 12%,
+    rgba(255, 255, 255, 0.12) 88%,
+    rgba(255, 255, 255, 0)
+  );
+}
+
+.das-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 13px;
+  align-items: stretch;
+}
+
+.das-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.das-stat-value {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.das-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(235, 235, 245, 0.53);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.025em;
+}
+
+.das-stat-separator {
+  width: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.das-rate-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 11px !important;
+  color: rgba(235, 235, 245, 0.43);
+  font-size: 10.5px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+.das-rate-note svg {
+  flex: none;
+}
+
+/* Balance ------------------------------------------------------------------ */
+
+.das-balance-card,
+.das-task-card {
+  padding: 17px 17px 16px;
+}
+
+.das-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.das-card-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--das-text-2);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+.das-icon-well {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--das-border);
+  border-radius: 9px;
+  color: var(--das-accent);
+  background: var(--das-icon-bg);
+}
+
+.das-refresh {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--das-border);
+  border-radius: 50%;
+  color: var(--das-text-2);
+  background: var(--das-control-bg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.das-refresh:hover:not(:disabled) {
+  border-color: var(--das-border);
+  color: var(--das-text);
+  background: var(--das-control-hover);
+}
+
+.das-refresh:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.das-refresh:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.das-refresh[data-refreshing="true"] {
+  opacity: 0.82;
+}
+
+.das-refresh[data-refreshing="true"] svg {
+  animation: das-spin 0.95s linear infinite;
+}
+
+.das-balance-amount {
+  margin-top: 1px;
+  color: var(--das-text);
+  font-size: 35px;
+  font-weight: 660;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.14;
+  letter-spacing: -0.038em;
+  overflow-wrap: anywhere;
+}
+
+.das-balance-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 5px;
+  color: var(--das-text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.das-bonus {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--das-text-2);
+  background: var(--das-badge-bg);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+.das-balance-placeholder,
+.das-balance-loading {
+  min-height: 76px;
+  padding-top: 4px;
+}
+
+.das-placeholder-title {
+  color: var(--das-text);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.das-placeholder-copy {
+  margin-top: 4px !important;
+  color: var(--das-text-3);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.das-skeleton {
+  display: block;
+  height: 34px;
+  width: 136px;
+  margin: 5px 0 8px;
+  border-radius: 10px;
+  background: linear-gradient(
+    100deg,
+    var(--das-skeleton-a) 20%,
+    var(--das-skeleton-b) 38%,
+    var(--das-skeleton-a) 56%
+  );
+  background-size: 220% 100%;
+  animation: das-shimmer 1.5s linear infinite;
+}
+
+.das-inline-error {
+  margin-top: 5px !important;
+  color: var(--das-danger);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.das-sync-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 17px;
+  margin-top: 10px;
+  color: var(--das-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+
+.das-sync-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.das-sync-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--das-green);
+  opacity: 0.9;
+}
+
+.das-topup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 46px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 15px;
+  color: #fff;
+  background: linear-gradient(180deg, #379bff 0%, #0b7dff 52%, #0071e3 100%);
+  box-shadow: 0 11px 21px -11px rgba(0, 113, 227, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.das-topup svg {
+  transition: transform 0.18s ease;
+}
+
+.das-topup:hover {
+  filter: brightness(1.055);
+  transform: translateY(-1px);
+  box-shadow: 0 15px 25px -11px rgba(0, 113, 227, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.das-topup:hover svg {
+  transform: translate(1px, -1px);
+}
+
+.das-topup:active {
+  filter: brightness(0.97);
+  transform: translateY(0) scale(0.985);
+}
+
+.das-topup-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px !important;
+  color: var(--das-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  letter-spacing: 0.005em;
+}
+
+.das-topup-note svg {
+  flex: none;
+}
+
+/* Task --------------------------------------------------------------------- */
+
+.das-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--das-border);
+  border-radius: 999px;
+  color: var(--das-text-2);
+  background: var(--das-chip-bg);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+.das-status[data-running="true"] {
+  border-color: var(--das-green-border);
+  color: var(--das-green-text);
+  background: var(--das-green-bg);
+}
+
+.das-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--das-text-3);
+  opacity: 0.8;
+}
+
+.das-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.das-task-kicker {
+  color: var(--das-text-3);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  letter-spacing: 0.015em;
+}
+
+.das-task-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--das-text);
+  font-size: 16.5px;
+  font-weight: 620;
+  line-height: 1.46;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.das-task-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-top: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--das-hairline);
+  border-radius: 12px;
+  color: var(--das-text-2);
+  background: var(--das-subtle-bg);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.das-task-step .das-bars {
+  color: var(--das-accent);
+}
+
+.das-task-phase {
+  font-weight: 550;
+  letter-spacing: 0.005em;
+}
+
+.das-task-count {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--das-text-3);
+  background: var(--das-badge-bg);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.das-task-detail {
+  display: block;
+  max-width: 100%;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid var(--das-hairline);
+  border-radius: 10px;
+  color: var(--das-text-2);
+  background: var(--das-code-bg);
+  font-family: "SF Mono", "SFMono-Regular", ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.55;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.das-task-hint {
+  margin-top: 2px !important;
+  color: var(--das-text-3);
+  font-size: 11.5px;
+  line-height: 1.62;
+}
+
+.das-bars {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 13px;
+  color: var(--das-green);
+}
+
+.das-bars > span {
+  display: block;
+  width: 2.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: center;
+  animation: das-bars 0.9s ease-in-out infinite;
+}
+
+.das-bars > span:nth-child(1) {
+  height: 7px;
+  animation-delay: -0.5s;
+}
+
+.das-bars > span:nth-child(2) {
+  height: 12px;
+  animation-delay: -0.2s;
+}
+
+.das-bars > span:nth-child(3) {
+  height: 9px;
+  animation-delay: -0.65s;
+}
+
+.das-bars > span:nth-child(4) {
+  height: 11px;
+  animation-delay: -0.35s;
+}
+
+.das-status .das-bars {
+  width: 12px;
+  height: 11px;
+  color: currentColor;
+}
+
+.das-status .das-bars > span {
+  width: 2px;
+}
+
+/* Footer / fallback -------------------------------------------------------- */
+
+.das-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  padding: 0 8px 5px;
+  color: var(--das-text-3);
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.das-footer-sep {
+  opacity: 0.6;
+}
+
+.das-fatal-card {
+  padding: 22px 18px;
+}
+
+.das-fatal-card h2 {
+  color: var(--das-text);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.das-fatal-card p {
+  margin-top: 6px !important;
+  color: var(--das-text-2);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* Embedded native session panel ------------------------------------------- */
+
+.das-root.das-embed {
+  --das-embed-card: rgba(35, 37, 44, 0.78);
+  --das-embed-border: rgba(255, 255, 255, 0.065);
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding: 3px 5px 7px;
+  background: transparent;
+  container-type: normal;
+  isolation: auto;
+}
+
+.das-root.das-embed[data-das-theme="light"] {
+  --das-embed-card: rgba(255, 255, 255, 0.88);
+  --das-embed-border: rgba(15, 23, 42, 0.075);
+}
+
+.das-embed .das-embed-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.das-embed .das-embed-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--das-embed-border);
+  border-radius: 19px;
+  background: var(--das-embed-card);
+  box-shadow: 0 10px 24px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.das-embed.das-root[data-das-theme="light"] .das-embed-card {
+  box-shadow: 0 10px 24px -22px rgba(23, 28, 48, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Spend — a compact graphite card keeps the wallet's signature focal point. */
+
+.das-embed .das-embed-spend {
+  overflow: hidden;
+  padding: 13px 14px 12px;
+  border-color: rgba(255, 255, 255, 0.115);
+  border-radius: 21px;
+  color: #fff;
+  background: linear-gradient(145deg, #363942 0%, #1d1f26 44%, #121419 100%);
+  box-shadow: 0 15px 30px -19px rgba(0, 0, 0, 0.8), 0 3px 9px -4px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.das-embed .das-embed-spend .das-hero-orb {
+  top: -120px;
+  right: -92px;
+  width: 260px;
+  height: 260px;
+  opacity: 0.68;
+}
+
+.das-embed .das-embed-spend .das-hero-ring {
+  top: -117px;
+  right: -110px;
+  width: 292px;
+  height: 292px;
+}
+
+.das-embed .das-embed-spend-content {
+  position: relative;
+  z-index: 1;
+}
+
+.das-embed .das-embed-spend-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.das-embed .das-embed-spend-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(235, 235, 245, 0.78);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.das-embed .das-embed-chips {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+
+.das-embed .das-embed-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  color: rgba(235, 235, 245, 0.72);
+  background: rgba(255, 255, 255, 0.055);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.das-embed .das-embed-live .das-live-dot {
+  width: 4px;
+  height: 4px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--das-green) 16%, transparent);
+}
+
+.das-embed .das-estimate-chip {
+  padding: 3px 7px;
+  font-size: 9.5px;
+}
+
+.das-embed .das-cost {
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.das-embed .das-cost .das-currency {
+  font-size: 19px;
+}
+
+.das-embed .das-cost .das-cost-number {
+  font-size: 39px;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+
+.das-embed .das-embed-caption {
+  margin-top: 1px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.das-embed .das-embed-divider {
+  margin: 9px 0 8px;
+}
+
+.das-embed .das-embed-stats {
+  grid-template-columns: minmax(0, 1.45fr) 1px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.das-embed .das-embed-stats .das-stat {
+  gap: 1px;
+}
+
+.das-embed .das-embed-stats .das-stat-value {
+  font-size: 17px;
+  letter-spacing: -0.035em;
+  line-height: 1.22;
+}
+
+.das-embed .das-embed-stats .das-stat-label {
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+/* Shared card chrome, scaled to sit naturally inside the native section. */
+
+.das-embed .das-embed-balance,
+.das-embed .das-embed-task {
+  padding: 12px 13px 11px;
+}
+
+.das-embed .das-card-head {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.das-embed .das-card-label {
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 620;
+  line-height: 1.35;
+}
+
+.das-embed .das-icon-well {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+}
+
+.das-embed .das-icon-well svg {
+  width: 14px;
+  height: 14px;
+}
+
+.das-embed .das-refresh {
+  width: 27px;
+  height: 27px;
+}
+
+/* Balance --------------------------------------------------------------- */
+
+.das-embed .das-embed-balance-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-width: 0;
+}
+
+.das-embed .das-embed-balance-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.das-embed .das-balance-amount {
+  margin-top: 0;
+  font-size: 29px;
+  line-height: 1.14;
+  letter-spacing: -0.036em;
+}
+
+.das-embed .das-balance-meta {
+  gap: 4px 7px;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.das-embed .das-bonus {
+  padding: 2px 6px;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.das-embed .das-embed-topup {
+  flex: none;
+  width: auto;
+  height: 34px;
+  margin-top: 0;
+  padding: 0 11px;
+  border-radius: 11px;
+  gap: 3px;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 18px -10px rgba(0, 113, 227, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+}
+
+.das-embed .das-embed-topup svg {
+  width: 12px;
+  height: 12px;
+}
+
+.das-embed .das-balance-placeholder,
+.das-embed .das-balance-loading {
+  min-height: 0;
+  padding-top: 0;
+}
+
+.das-embed .das-placeholder-title {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.das-embed .das-placeholder-copy {
+  margin-top: 2px !important;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.das-embed .das-skeleton {
+  width: 112px;
+  height: 28px;
+  margin: 2px 0 5px;
+  border-radius: 8px;
+}
+
+.das-embed .das-sync-row {
+  min-height: 14px;
+  margin-top: 6px;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.das-embed .das-sync-dot {
+  width: 4px;
+  height: 4px;
+}
+
+.das-embed .das-inline-error {
+  margin-top: 3px !important;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+/* Task ------------------------------------------------------------------ */
+
+.das-embed .das-task-body {
+  gap: 4px;
+}
+
+.das-embed .das-task-kicker {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.das-embed .das-task-title {
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 1.46;
+  letter-spacing: -0.008em;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.das-embed .das-status {
+  gap: 4px;
+  padding: 3px 7px;
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+
+.das-embed .das-task-step {
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.das-embed .das-task-count {
+  padding: 0 5px;
+  font-size: 9px;
+}
+
+.das-embed .das-task-detail {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.das-embed .das-task-hint {
+  margin-top: 1px !important;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.das-embed-fatal {
+  margin: 4px 5px 6px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  color: #b2b3bb;
+  background: rgba(35, 37, 44, 0.78);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI",
+    sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Narrow panes ------------------------------------------------------------- */
+
+@container das (max-width: 300px) {
+  .das-shell {
+    gap: 12px;
+    padding: 15px 10px 17px;
+  }
+
+  .das-hero-card {
+    padding: 15px 15px 13px;
+    border-radius: 24px;
+  }
+
+  .das-balance-card,
+  .das-task-card {
+    padding: 15px 14px 14px;
+    border-radius: 23px;
+  }
+
+  .das-title {
+    font-size: 18px;
+  }
+
+  .das-brand-mark {
+    width: 37px;
+    height: 37px;
+    border-radius: 12px;
+  }
+
+  .das-cost-number {
+    font-size: 39px;
+  }
+
+  .das-currency {
+    font-size: 19px;
+  }
+
+  .das-stat-value {
+    font-size: 18px;
+  }
+
+  .das-stats {
+    gap: 10px;
+  }
+
+  .das-balance-amount {
+    font-size: 31px;
+  }
+
+  .das-task-title {
+    font-size: 15.5px;
+  }
+}
+
+/* Motion ------------------------------------------------------------------- */
+
+@keyframes das-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes das-bars {
+  0%,
+  100% {
+    transform: scaleY(0.36);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes das-shimmer {
+  0% {
+    background-position: 180% 0;
+  }
+  100% {
+    background-position: -40% 0;
+  }
+}
+
+@keyframes das-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .das-root *,
+  .das-root *::before,
+  .das-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .das-bars > span {
+    transform: scaleY(0.8);
+  }
+}
