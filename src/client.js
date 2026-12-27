@@ -98,6 +98,64 @@ function formatWallet(wallet) {
   return `${negative ? '−' : ''}${symbol}${text}`
 }
 
+function primaryWalletOf(balance) {
+  const wallets = balance && Array.isArray(balance.wallets) ? makeWallets(balance.wallets) : []
+  if (wallets.length === 0) return null
+  return wallets.find((wallet) => wallet.currency === 'CNY') || wallets[0]
+}
+
+function splitWalletMoney(wallet) {
+  const full = formatWallet(wallet)
+  if (!full) return { prefix: '', symbol: '', amount: '—', full: '' }
+  const symbol = currencySymbol(wallet.currency)
+  const index = symbol ? full.indexOf(symbol) : -1
+  if (index < 0) return { prefix: '', symbol: '', amount: full, full }
+  return {
+    prefix: full.slice(0, index),
+    symbol,
+    amount: full.slice(index + symbol.length),
+    full,
+  }
+}
+
+function walletShareModel(spendAmount, account) {
+  const spend = Math.max(0, numeric(spendAmount))
+  const ready = Boolean(
+    account && account.known !== false && account.signedIn && account.balance,
+  )
+  const wallet = ready ? primaryWalletOf(account.balance) : null
+  const numericWallet = wallet || (ready ? { currency: 'CNY', balance: 0 } : null)
+  const rawBalance = numericWallet ? Number(numericWallet.balance) : NaN
+  const hasBalance = Boolean(numericWallet) && Number.isFinite(rawBalance)
+  const balance = hasBalance ? Math.max(0, rawBalance) : 0
+  const total = hasBalance ? spend + balance : 0
+  const spendRatio = hasBalance && total > 0 ? Math.min(1, spend / total) : 0
+  const balanceRatio = hasBalance && total > 0 ? Math.min(1, balance / total) : 0
+  const spendPct = hasBalance && total > 0 ? Math.round(spendRatio * 100) : 0
+  const balancePct = hasBalance && total > 0 ? 100 - spendPct : 0
+
+  let caption = '等待余额同步'
+  if (account && account.known === false) caption = '正在读取账户'
+  else if (account && account.known !== false && !account.signedIn) caption = '登录后同步余额'
+  else if (account && account.error && !hasBalance) caption = '余额暂时不可用'
+  else if (ready && !hasBalance) caption = '余额数据异常'
+
+  return {
+    spend,
+    balance,
+    hasBalance,
+    total,
+    spendRatio,
+    balanceRatio,
+    spendPct,
+    balancePct,
+    spendCaption: hasBalance ? `占合计 ${spendPct}%` : caption,
+    balanceCaption: hasBalance ? `占合计 ${balancePct}%` : caption,
+    wallet: numericWallet,
+    walletParts: numericWallet ? splitWalletMoney(numericWallet) : { prefix: '', symbol: '', amount: '—', full: '' },
+  }
+}
+
 function formatClock(timestamp) {
   if (!timestamp) return ''
   try {
@@ -1340,6 +1398,504 @@ function EmbeddedWallet(props) {
   )
 }
 
+function useStoreValue(store) {
+  const subscribe = useCallback(
+    (onStoreChange) => {
+      if (!store || typeof store.subscribe !== 'function') return () => {}
+      let off
+      try {
+        off = store.subscribe(onStoreChange)
+      } catch {
+        return () => {}
+      }
+      if (typeof off === 'function') return off
+      if (off && typeof off.dispose === 'function') {
+        return () => {
+          try {
+            off.dispose()
+          } catch {
+            /* ignore cleanup failures */
+          }
+        }
+      }
+      return () => {}
+    },
+    [store],
+  )
+  const getSnapshot = useCallback(() => {
+    if (!store) return undefined
+    try {
+      return typeof store.getSnapshot === 'function' ? store.getSnapshot() : store
+    } catch {
+      return undefined
+    }
+  }, [store])
+  return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+function useThemeScheme(ctx) {
+  const read = useCallback(() => {
+    try {
+      const snapshot = ctx.theme.getTheme()
+      return THEME_LABELS[snapshot.active.colorScheme] || 'dark'
+    } catch {
+      return 'dark'
+    }
+  }, [ctx])
+  const [scheme, setScheme] = useState(read)
+  useEffect(() => {
+    setScheme(read())
+    let off = null
+    try {
+      off = ctx.on('theme/change', () => setScheme(read()))
+    } catch {
+      off = null
+    }
+    return () => {
+      try {
+        if (typeof off === 'function') off()
+        else if (off && typeof off.dispose === 'function') off.dispose()
+      } catch {
+        /* ignore theme listener cleanup */
+      }
+    }
+  }, [ctx, read])
+  return scheme
+}
+
+function RailGauge({ tone, ratio, label, money, share, sizeClass = '' }) {
+  const spending = tone === 'spend'
+  const gradientId = `das-wb-grad-${tone}`
+  const fraction = Math.max(0, Math.min(1, numeric(ratio)))
+  const dash = `${(fraction * 100).toFixed(2)} 100`
+  let tip = null
+  if (fraction > 0) {
+    const angle = ((-90 + 360 * fraction) * Math.PI) / 180
+    tip = { x: 72 + 60 * Math.cos(angle), y: 72 + 60 * Math.sin(angle) }
+  }
+  return h(
+    'div',
+    { className: `das-wb-gauge das-wb-gauge--${tone}`, role: 'img', 'aria-label': label },
+    h(
+      'svg',
+      { viewBox: '0 0 144 144', 'aria-hidden': true, focusable: 'false' },
+      h(
+        'defs',
+        null,
+        h(
+          'linearGradient',
+          spending
+            ? { id: gradientId, x1: 20, y1: 100, x2: 124, y2: 32, gradientUnits: 'userSpaceOnUse' }
+            : { id: gradientId, x1: 14, y1: 36, x2: 129, y2: 110, gradientUnits: 'userSpaceOnUse' },
+          spending
+            ? [
+                h('stop', { key: 'a', offset: '0', stopColor: '#ffd67a' }),
+                h('stop', { key: 'b', offset: '.48', stopColor: '#ffad56' }),
+                h('stop', { key: 'c', offset: '1', stopColor: '#ff7468' }),
+              ]
+            : [
+                h('stop', { key: 'a', offset: '0', stopColor: '#9bfbe4' }),
+                h('stop', { key: 'b', offset: '.48', stopColor: '#48e4ca' }),
+                h('stop', { key: 'c', offset: '1', stopColor: '#2eb9ff' }),
+              ],
+        ),
+      ),
+      h('circle', { className: 'das-wb-track', cx: 72, cy: 72, r: 60 }),
+      h(
+        'g',
+        { transform: 'rotate(-90 72 72)' },
+        h('circle', {
+          className: `das-wb-arc das-wb-arc--${tone}`,
+          cx: 72,
+          cy: 72,
+          r: 60,
+          pathLength: 100,
+          strokeDasharray: dash,
+        }),
+      ),
+      tip
+        ? h('circle', {
+            className: `das-wb-tip das-wb-tip--${tone}`,
+            cx: tip.x.toFixed(2),
+            cy: tip.y.toFixed(2),
+            r: 1.9,
+          })
+        : null,
+    ),
+    h(
+      'div',
+      { className: 'das-wb-gauge-copy' },
+      h(
+        'div',
+        { className: `das-wb-money ${sizeClass}`.trim() },
+        money.prefix ? h('span', { className: 'das-wb-prefix' }, money.prefix) : null,
+        money.symbol ? h('span', { className: 'das-wb-currency' }, money.symbol) : null,
+        h('span', { className: 'das-wb-num' }, money.amount),
+      ),
+      h('div', { className: 'das-wb-share' }, share),
+    ),
+  )
+}
+
+function moneySizeClass(money) {
+  const length = `${money.prefix || ''}${money.amount || ''}`.length
+  if (length >= 10) return 'das-wb-money--xs'
+  if (length >= 8) return 'das-wb-money--sm'
+  return ''
+}
+
+function RailWallet({ spend, usage, account }) {
+  const model = walletShareModel(spend.amount, account)
+  const spendMoney = { prefix: '', symbol: '¥', amount: formatCostNumber(model.spend) }
+  const balanceMoney = model.hasBalance
+    ? model.walletParts
+    : { prefix: '', symbol: '', amount: '—' }
+  const totalTokens = totalTokensOf(usage)
+  const tokensText = formatInteger(totalTokens)
+  const requestsText = spend.requests === null ? '—' : formatInteger(spend.requests)
+  const topUpUrl = (account.links && account.links.topUpUrl) || TOP_UP_FALLBACK
+  const refreshing = Boolean(account.refreshing)
+  const bonusList =
+    account.balance && Array.isArray(account.balance.bonusWallets)
+      ? account.balance.bonusWallets.filter((wallet) => numeric(wallet.balance) !== 0)
+      : []
+  const bonusText = bonusList.map(formatWallet).filter(Boolean).join(' · ')
+  let syncText = '等待同步'
+  if (account.known === false) syncText = '正在读取…'
+  else if (!account.signedIn) syncText = '登录后查看余额'
+  else if (refreshing) syncText = '正在刷新…'
+  else if (account.updatedAt) syncText = `更新于 ${formatClock(account.updatedAt)}`
+  else if (account.error) syncText = '稍后重试'
+  const spendLabel = `本会话花费 ${formatCny(model.spend)}${
+    model.hasBalance ? `，占合计 ${model.spendPct}%` : ''
+  }`
+  const balanceLabel = `账户余额 ${model.hasBalance ? model.walletParts.full : '尚未同步'}${
+    model.hasBalance ? `，占合计 ${model.balancePct}%` : ''
+  }`
+
+  return h(
+    'section',
+    { className: 'das-wb-card', 'aria-label': '本会话花费与账户余额双环' },
+    h(
+      'div',
+      { className: 'das-wb-rings' },
+      h(
+        'div',
+        { className: 'das-wb-metric' },
+        h(
+          'div',
+          { className: 'das-wb-metric-label' },
+          h('span', { className: 'das-wb-legend das-wb-legend--spend', 'aria-hidden': true }),
+          '本会话花费',
+          h('span', { className: 'das-wb-estimate', title: RATE_NOTE }, '估算'),
+        ),
+        h(RailGauge, {
+          tone: 'spend',
+          ratio: model.spendRatio,
+          label: spendLabel,
+          money: spendMoney,
+          share: model.spendCaption,
+          sizeClass: moneySizeClass(spendMoney),
+        }),
+      ),
+      h(
+        'div',
+        { className: 'das-wb-metric' },
+        h(
+          'div',
+          { className: 'das-wb-metric-label' },
+          h('span', { className: 'das-wb-legend das-wb-legend--balance', 'aria-hidden': true }),
+          '账户余额',
+        ),
+        h(RailGauge, {
+          tone: 'balance',
+          ratio: model.balanceRatio,
+          label: balanceLabel,
+          money: balanceMoney,
+          share: model.balanceCaption,
+          sizeClass: moneySizeClass(balanceMoney),
+        }),
+      ),
+    ),
+    h(
+      'div',
+      { className: 'das-wb-ledger' },
+      h(
+        'div',
+        { className: 'das-wb-row das-wb-row--metrics' },
+        h(
+          'div',
+          { className: 'das-wb-cell das-wb-cell--tokens', title: `${tokensText} Token` },
+          h(
+            'span',
+            { className: 'das-wb-label' },
+            h(Icon, { name: 'coins', size: 11.5, strokeWidth: 1.45 }),
+            h('span', null, '总 Tokens'),
+          ),
+          h('span', { className: 'das-wb-value' }, tokensText),
+        ),
+        h(
+          'div',
+          { className: 'das-wb-cell das-wb-cell--requests', title: '本会话的模型请求次数' },
+          h(
+            'span',
+            { className: 'das-wb-label' },
+            h(Icon, { name: 'activity', size: 11.5, strokeWidth: 1.45 }),
+            h('span', null, '请求次数'),
+          ),
+          h('span', { className: 'das-wb-value' }, requestsText),
+        ),
+      ),
+      h(
+        'div',
+        { className: 'das-wb-row das-wb-row--sync' },
+        h(
+          'span',
+          { className: 'das-wb-sync' },
+          h('span', { className: 'das-wb-dot', 'aria-hidden': true }),
+          '自动同步',
+        ),
+        h(
+          'span',
+          { className: 'das-wb-meta' },
+          h(
+            'span',
+            { className: 'das-wb-updated', role: 'status', 'aria-live': 'polite' },
+            syncText,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'das-wb-refresh',
+              'data-refreshing': refreshing ? 'true' : 'false',
+              disabled: refreshing || !account.signedIn,
+              'aria-label': '刷新账户余额',
+              title: '刷新账户余额',
+              onClick: () => {
+                if (!refreshing && account.signedIn) account.refresh()
+              },
+            },
+            h(Icon, { name: 'refresh', size: 11, strokeWidth: 1.9 }),
+          ),
+        ),
+      ),
+      bonusText
+        ? h('div', { className: 'das-wb-bonus' }, `赠送余额 ${bonusText}`)
+        : null,
+      account.error
+        ? h('div', { className: 'das-wb-error', role: 'status' }, account.error)
+        : null,
+    ),
+    h(
+      'div',
+      { className: 'das-wb-foot' },
+      h(
+        'a',
+        {
+          className: 'das-wb-topup',
+          href: topUpUrl,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          title: '打开 DeepSeek 官方充值页',
+        },
+        '充值余额',
+        h(Icon, { name: 'arrow-up-right', size: 12, strokeWidth: 1.85 }),
+      ),
+      h(
+        'span',
+        {
+          className: 'das-wb-note',
+          title: spend.hasUnpriced ? '当前有模型缺少公开价目，金额仅供参考' : RATE_NOTE,
+        },
+        spend.hasUnpriced ? '部分模型未定价 · 以账单为准' : '按公开价估算 · 以账单为准',
+      ),
+    ),
+  )
+}
+
+function RailContent({ ctx, sessionId }) {
+  const scheme = useThemeScheme(ctx)
+  const listState = useStoreValue(ctx.sessions.list)
+  const bindingInfo = useMemo(() => {
+    try {
+      const binding = ctx.sessions.binding(sessionId)
+      return { binding, session: (binding && binding.session) || null }
+    } catch {
+      return { binding: null, session: null }
+    }
+  }, [ctx, sessionId, listState])
+  const sessionSnapshot = useStoreValue(bindingInfo.session)
+  const row = listState && listState.byId ? listState.byId[sessionId] : null
+  const running =
+    row && typeof row.running === 'boolean'
+      ? row.running
+      : Boolean(sessionSnapshot && sessionSnapshot.running)
+  const usageFace = useMemo(() => {
+    try {
+      const projections =
+        bindingInfo.session && bindingInfo.session.projections
+      return projections ? projections.faceOf('tokenUsage') : null
+    } catch {
+      return null
+    }
+  }, [bindingInfo.session])
+  const activityFace = useMemo(() => {
+    try {
+      const projections =
+        bindingInfo.session && bindingInfo.session.projections
+      return projections ? projections.faceOf('contextActivity') : null
+    } catch {
+      return null
+    }
+  }, [bindingInfo.session])
+  const usageValue = useStoreValue(usageFace)
+  const activityValue = useStoreValue(activityFace)
+  const usage = usageValue || ZERO_USAGE
+  const contextActivity = activityValue || null
+  const account = useAccount(ctx)
+  const windowSnapshot = useSessionWindow(ctx, sessionId)
+  const activity = useMemo(
+    () => deriveActivity(windowSnapshot, running),
+    [windowSnapshot, running],
+  )
+  const spend = useMemo(
+    () => deriveSpend(contextActivity, usage, Date.now()),
+    [contextActivity, usage],
+  )
+  const [clock, setClock] = useState(() => Date.now())
+  useEffect(() => {
+    setClock(Date.now())
+    if (!running) return undefined
+    const timer = window.setInterval(() => setClock(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [running, sessionId])
+  const elapsed =
+    running && activity.startedAt !== null ? Math.max(0, clock - activity.startedAt) : null
+
+  return h(
+    'section',
+    {
+      className: 'das-root das-embed das-rail',
+      'data-das-theme': scheme,
+      'data-das-rail': 'true',
+      'aria-label': 'DeepSeek 用量与钱包',
+    },
+    h(
+      'header',
+      { className: 'das-rail-head' },
+      h(BrandMark),
+      h(
+        'div',
+        { className: 'das-rail-heading' },
+        h('h1', { className: 'das-rail-title' }, '用量与钱包'),
+        h('p', { className: 'das-rail-subtitle' }, 'DeepSeek · 实时账单'),
+      ),
+      h(
+        'span',
+        { className: 'das-rail-live', title: '用量与余额会自动刷新' },
+        h('span', { className: 'das-live-dot', 'aria-hidden': true }),
+        '实时',
+      ),
+    ),
+    h(RailWallet, { spend, usage, account }),
+    h(TaskCard, { running, activity, elapsed, embedded: true }),
+  )
+}
+
+function RailApp({ ctx }) {
+  const sessionId = useStoreValue(ctx.sidebarRight && ctx.sidebarRight.mounted)
+  if (!sessionId) return null
+  return h(RailContent, { ctx, sessionId })
+}
+
+function mountWalletRail(ctx) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
+  let ReactDOMClient
+  try {
+    ReactDOMClient = require('react-dom/client')
+  } catch (error) {
+    try {
+      console.error('[dsh-apple-sidebar] react-dom/client is unavailable', error)
+    } catch {
+      /* ignore logging failures */
+    }
+    return () => {}
+  }
+  const ROOT_ID = 'dsh-apple-sidebar-rail-root'
+  let rootElement = null
+  let root = null
+  let disposed = false
+  let scheduled = false
+  let timer = null
+  let observer = null
+
+  const ensure = () => {
+    if (disposed) return
+    if (rootElement && rootElement.isConnected && root) return
+    const host = document.querySelector('[data-conversation-content]')
+    if (!host) return
+    if (!rootElement) {
+      rootElement = document.createElement('div')
+      rootElement.id = ROOT_ID
+      rootElement.setAttribute('data-dsh-apple-sidebar-rail', '')
+    }
+    if (rootElement.parentNode !== host) host.appendChild(rootElement)
+    if (!root) {
+      root = ReactDOMClient.createRoot(rootElement)
+      root.render(h(SidebarBoundary, { embedded: true }, h(RailApp, { ctx })))
+    }
+  }
+  const run = () => {
+    scheduled = false
+    timer = null
+    ensure()
+  }
+  const schedule = () => {
+    if (disposed || scheduled) return
+    scheduled = true
+    timer = window.setTimeout(run, 120)
+  }
+  try {
+    observer = new MutationObserver(schedule)
+    observer.observe(document.documentElement, { childList: true, subtree: true })
+  } catch {
+    observer = null
+  }
+  window.addEventListener('focus', schedule)
+  const poll = window.setInterval(schedule, 1000)
+  schedule()
+  return () => {
+    disposed = true
+    if (timer !== null) window.clearTimeout(timer)
+    timer = null
+    window.clearInterval(poll)
+    window.removeEventListener('focus', schedule)
+    try {
+      if (observer) observer.disconnect()
+    } catch {
+      /* ignore observer cleanup failure */
+    }
+    observer = null
+    const mountedRoot = root
+    const element = rootElement
+    root = null
+    rootElement = null
+    if (mountedRoot) {
+      try {
+        mountedRoot.unmount()
+      } catch {
+        /* ignore unmount failure */
+      }
+    }
+    try {
+      if (element && element.parentNode) element.parentNode.removeChild(element)
+    } catch {
+      /* ignore removal failure */
+    }
+  }
+}
+
 function Footer() {
   return h(
     'footer',
@@ -1831,24 +2387,7 @@ function apply(ctx) {
   )
   ctx.effect(() => retireLegacySidebarTabs(ctx), `${NAME}: retire legacy sidebar tabs`)
 
-  const Embedded = EmbeddedHost({ ctx })
-  ctx.effect(
-    () =>
-      ctx.slots.inject('conversation.session.panel.section', () =>
-        ctx.slots.register(
-          {
-            name: 'conversation.session.panel.section',
-            id: SECTION_ID,
-            order: 1,
-            label: () => '用量与钱包',
-          },
-          Embedded,
-        ),
-      ),
-    `${NAME}: native session panel section`,
-  )
-
-  ctx.effect(() => watchTaskRuns(ctx), `${NAME}: reveal session panel on task start`)
+  ctx.effect(() => mountWalletRail(ctx), `${NAME}: chat-adjacent wallet rail`)
 }
 
 const inject = [
@@ -1873,6 +2412,9 @@ if (typeof globalThis !== 'undefined' && globalThis.__DSH_APPLE_SIDEBAR_TEST__) 
     deriveActivity,
     classifyBalance,
     formatWallet,
+    primaryWalletOf,
+    splitWalletMoney,
+    walletShareModel,
     formatDuration,
     watchTaskRuns,
     revealNativeSessionPanel,

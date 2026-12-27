@@ -1,7 +1,7 @@
 {
   "name": "dsh-apple-sidebar",
-  "version": "0.2.0",
-  "description": "Apple-style live usage, wallet and task sidebar for DeepSeek Harness",
+  "version": "0.3.0",
+  "description": "Apple-style dual-ring wallet rail beside the active DeepSeek Harness conversation",
   "license": "MIT",
   "author": "yoyomm33",
   "homepage": "https://github.com/yoyomm33/dsh-apple-sidebar#readme",
@@ -17,6 +17,8 @@
     "dsh-plugin",
     "deepseek-harness",
     "sidebar",
+    "chat-rail",
+    "dual-ring",
     "session-panel",
     "usage",
     "wallet"

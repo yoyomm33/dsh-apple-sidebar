@@ -200,6 +200,44 @@ check('duration is formatted as mm:ss and h:mm:ss', () => {
   assert.equal(api.formatDuration(500), '00:00')
 })
 
+check('dual-ring shares use the paid wallet and add up to 100%', () => {
+  const model = api.walletShareModel(18.09, {
+    known: true,
+    signedIn: true,
+    balance: {
+      wallets: [{ currency: 'CNY', balance: '72.51' }],
+      bonusWallets: [{ currency: 'CNY', balance: '10.00' }],
+    },
+  })
+  assert.equal(model.hasBalance, true)
+  assert.equal(model.balance, 72.51)
+  assert.ok(Math.abs(model.spendRatio - 0.1996) < 0.001)
+  assert.ok(Math.abs(model.balanceRatio - 0.8004) < 0.001)
+  assert.equal(model.spendPct, 20)
+  assert.equal(model.balancePct, 80)
+  assert.equal(model.spendCaption, '占合计 20%')
+  assert.equal(model.balanceCaption, '占合计 80%')
+  assert.equal(model.walletParts.full, '¥72.51')
+  assert.equal(model.walletParts.amount, '72.51')
+})
+
+check('dual-ring shares keep unknown balances, empty wallets and zero totals sane', () => {
+  const loading = api.walletShareModel(18.09, { known: false, signedIn: false, balance: null })
+  assert.equal(loading.hasBalance, false)
+  assert.equal(loading.spendRatio, 0)
+  assert.equal(loading.spendCaption, '正在读取账户')
+  const zero = api.walletShareModel(0, {
+    known: true,
+    signedIn: true,
+    balance: { wallets: [{ currency: 'CNY', balance: '0' }], bonusWallets: [] },
+  })
+  assert.equal(zero.hasBalance, true)
+  assert.equal(zero.spendRatio, 0)
+  assert.equal(zero.balanceRatio, 0)
+  assert.equal(zero.spendPct, 0)
+  assert.equal(zero.balancePct, 0)
+})
+
 function makeObservable(initial) {
   let value = initial
   const listeners = new Set()
@@ -221,127 +259,6 @@ async function checkAsync(name, fn) {
   checks += 1
   console.log(`  ok  ${name}`)
 }
-
-await checkAsync('task watcher reveals the native session panel at the start of every run', () => {
-  const mounted = makeObservable(null)
-  const list = makeObservable({ byId: {} })
-  let opens = 0
-  const ctx = {
-    sidebarRight: {
-      mounted,
-    },
-    sessions: { list },
-  }
-  const dispose = api.watchTaskRuns(ctx, {
-    retryDelayMs: 5,
-    maxRetries: 2,
-    reveal() {
-      opens += 1
-      return true
-    },
-  })
-
-  mounted.set('s1')
-  list.set({ byId: { s1: { running: false } } })
-  assert.equal(opens, 0, 'an idle session must not open the sidebar')
-
-  list.set({ byId: { s1: { running: true } } })
-  assert.equal(opens, 1, 'idle → running opens the sidebar')
-  list.set({ byId: { s1: { running: true }, other: { running: true } } })
-  assert.equal(opens, 1, 'updates during the same run do not re-open it')
-
-  list.set({ byId: { s1: { running: false } } })
-  list.set({ byId: { s1: { running: true } } })
-  assert.equal(opens, 2, 'the next run opens the sidebar again')
-
-  mounted.set('s2')
-  list.set({ byId: { s1: { running: true }, s2: { running: true } } })
-  assert.equal(opens, 3, 'switching to an already-running session reveals it')
-
-  mounted.set('s3')
-  list.set({ byId: { s3: { running: false } } })
-  assert.equal(opens, 3, 'switching to an idle session does not reveal it')
-  list.set({ byId: { s3: { running: true } } })
-  assert.equal(opens, 4)
-
-  dispose()
-  list.set({ byId: { s3: { running: false } } })
-  list.set({ byId: { s3: { running: true } } })
-  assert.equal(opens, 4, 'disposing stops observing task starts')
-})
-
-await checkAsync('task watcher retries until the native panel toggle is ready', async () => {
-  const mounted = makeObservable('s1')
-  const list = makeObservable({ byId: { s1: { running: true } } })
-  let attempts = 0
-  let opens = 0
-  const ctx = {
-    sidebarRight: {
-      mounted,
-    },
-    sessions: { list },
-  }
-  const dispose = api.watchTaskRuns(ctx, {
-    retryDelayMs: 5,
-    maxRetries: 3,
-    reveal() {
-      attempts += 1
-      if (attempts === 1) return false
-      opens += 1
-      return true
-    },
-  })
-  assert.equal(attempts, 1)
-  await new Promise((resolve) => setTimeout(resolve, 30))
-  assert.equal(opens, 1)
-  assert.ok(attempts >= 2)
-  const settledAttempts = attempts
-  await new Promise((resolve) => setTimeout(resolve, 25))
-  assert.equal(attempts, settledAttempts, 'a successful open stops the retry loop')
-  dispose()
-})
-
-function makeToggle({ expanded = false, disabled = false, visible = true } = {}) {
-  const toggle = {
-    clicks: 0,
-    getAttribute(name) {
-      if (name === 'aria-expanded') return String(toggle.expanded)
-      if (name === 'aria-disabled') return disabled ? 'true' : undefined
-      return null
-    },
-    getBoundingClientRect() {
-      return visible ? { width: 28, height: 28 } : { width: 0, height: 0 }
-    },
-    click() {
-      toggle.clicks += 1
-      toggle.expanded = true
-    },
-  }
-  toggle.expanded = expanded
-  return toggle
-}
-
-check('native panel reveal uses the visible enabled session-panel toggle', () => {
-  const hidden = makeToggle({ visible: false })
-  const disabled = makeToggle({ disabled: true })
-  const collapsed = makeToggle()
-  const root = { querySelectorAll: () => [hidden, disabled, collapsed] }
-  assert.equal(api.revealNativeSessionPanel(root), true)
-  assert.equal(collapsed.clicks, 1)
-  assert.equal(hidden.clicks, 0)
-  assert.equal(disabled.clicks, 0)
-})
-
-check('native panel reveal is idempotent and skips unavailable views', () => {
-  const visible = makeToggle({ expanded: true })
-  const root = { querySelectorAll: () => [visible] }
-  assert.equal(api.revealNativeSessionPanel(root), true)
-  assert.equal(visible.clicks, 0, 'an already-open panel is left untouched')
-  const unavailable = { querySelectorAll: () => [makeToggle({ disabled: true })] }
-  assert.equal(api.revealNativeSessionPanel(unavailable), false)
-  assert.equal(api.revealNativeSessionPanel({ querySelectorAll: () => [] }), false)
-  assert.equal(api.revealNativeSessionPanel(null), false)
-})
 
 check('legacy dock tabs are closed once so old sessions can boot safely', () => {
   const closed = []
