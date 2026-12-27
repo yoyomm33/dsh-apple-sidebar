@@ -1,7 +1,7 @@
 {
   "name": "dsh-apple-sidebar",
-  "version": "0.3.0",
-  "description": "Apple-style dual-ring wallet rail beside the active DeepSeek Harness conversation",
+  "version": "0.4.0",
+  "description": "Apple-style dual-ring wallet in the DeepSeek Harness composer dock, with live spend, balance and task status",
   "license": "MIT",
   "author": "yoyomm33",
   "homepage": "https://github.com/yoyomm33/dsh-apple-sidebar#readme",

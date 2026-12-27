@@ -319,4 +319,57 @@ await checkAsync('legacy dock cleanup retries after the right sidebar mounts', a
   dispose()
 })
 
+check('composer dock summary mirrors live spend and paid balance', () => {
+  const ready = api.walletDockSummary(
+    { amount: 18.09 },
+    {
+      known: true,
+      signedIn: true,
+      balance: { wallets: [{ currency: 'CNY', balance: '72.51' }], bonusWallets: [] },
+    },
+  )
+  assert.equal(ready.spendText, '¥18.09')
+  assert.equal(ready.balanceText, '¥72.51')
+  assert.match(ready.ariaLabel, /本会话花费 ¥18\.09/)
+  assert.match(ready.ariaLabel, /账户余额 ¥72\.51/)
+  assert.equal(ready.model.spendPct, 20)
+  assert.equal(ready.model.balancePct, 80)
+
+  const loading = api.walletDockSummary(
+    { amount: 0 },
+    { known: false, signedIn: false, balance: null },
+  )
+  assert.equal(loading.spendText, '¥0.00')
+  assert.equal(loading.balanceText, '—')
+  assert.match(loading.ariaLabel, /尚未同步/)
+})
+
+check('wallet auto-opens only at the start of a run for each session', () => {
+  assert.equal(api.shouldOpenWallet(null, 's1', true), true)
+  assert.equal(api.shouldOpenWallet(null, 's1', false), false)
+  assert.equal(api.shouldOpenWallet({ sessionId: 's1', running: true }, 's1', true), false)
+  assert.equal(api.shouldOpenWallet({ sessionId: 's1', running: true }, 's1', false), false)
+  assert.equal(api.shouldOpenWallet({ sessionId: 's1', running: false }, 's1', true), true)
+  assert.equal(api.shouldOpenWallet({ sessionId: 's1', running: true }, 's2', true), true)
+  assert.equal(api.shouldOpenWallet({ sessionId: 's1', running: true }, 's2', false), false)
+})
+
+check('wallet popover anchor stays inside the viewport and above the dock', () => {
+  const anchor = api.walletPopoverAnchor(
+    { top: 930, right: 1100, bottom: 950, left: 1000 },
+    1596,
+    961,
+  )
+  assert.deepEqual(anchor, { left: 740, bottom: 41, width: 360, maxHeight: 908 })
+  const narrow = api.walletPopoverAnchor(
+    { top: 700, right: 319, bottom: 720, left: 250 },
+    320,
+    768,
+  )
+  assert.equal(narrow.width, 296)
+  assert.equal(narrow.left, 12)
+  assert.ok(narrow.left + narrow.width <= 320 - 12)
+  assert.ok(narrow.bottom + narrow.maxHeight <= 768 - 12)
+})
+
 console.log(`\n${checks} checks passed for dsh-apple-sidebar.`)

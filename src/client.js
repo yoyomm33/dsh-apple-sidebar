@@ -7,6 +7,12 @@
  */
 
 const React = require('react')
+let ReactDOM = null
+try {
+  ReactDOM = require('react-dom')
+} catch {
+  /* Unit tests only provide React; the real DSH runtime provides react-dom. */
+}
 
 const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
@@ -1714,7 +1720,7 @@ function RailWallet({ spend, usage, account }) {
   )
 }
 
-function RailContent({ ctx, sessionId }) {
+function WalletPanel({ ctx, sessionId, account }) {
   const scheme = useThemeScheme(ctx)
   const listState = useStoreValue(ctx.sessions.list)
   const bindingInfo = useMemo(() => {
@@ -1753,7 +1759,6 @@ function RailContent({ ctx, sessionId }) {
   const activityValue = useStoreValue(activityFace)
   const usage = usageValue || ZERO_USAGE
   const contextActivity = activityValue || null
-  const account = useAccount(ctx)
   const windowSnapshot = useSessionWindow(ctx, sessionId)
   const activity = useMemo(
     () => deriveActivity(windowSnapshot, running),
@@ -1801,6 +1806,274 @@ function RailContent({ ctx, sessionId }) {
     h(RailWallet, { spend, usage, account }),
     h(TaskCard, { running, activity, elapsed, embedded: true }),
   )
+}
+
+function walletDockSummary(spend, account) {
+  const model = walletShareModel(spend.amount, account)
+  const spendText = `¥${formatCostNumber(model.spend)}`
+  const balanceText = model.hasBalance ? model.walletParts.full : '—'
+  const ariaLabel = `用量与钱包：本会话花费 ${formatCny(model.spend)}，${
+    model.hasBalance ? `账户余额 ${model.walletParts.full}` : '账户余额尚未同步'
+  }`
+  return { model, spendText, balanceText, ariaLabel }
+}
+
+function walletPopoverAnchor(rect, viewportWidth, viewportHeight) {
+  const margin = 12
+  const gap = 10
+  const width = Math.max(180, Math.min(360, viewportWidth - margin * 2))
+  const rightEdge = Math.min(viewportWidth - margin, Math.max(margin, rect.right))
+  const left = Math.max(margin, Math.min(rightEdge - width, viewportWidth - width - margin))
+  const bottom = Math.max(margin, viewportHeight - rect.top + gap)
+  const roomAbove = rect.top - gap - margin
+  const maxHeight = Math.max(180, Math.min(viewportHeight - margin * 2, roomAbove))
+  return {
+    left: Math.round(left),
+    bottom: Math.round(bottom),
+    width: Math.floor(width),
+    maxHeight: Math.floor(maxHeight),
+  }
+}
+
+function shouldOpenWallet(previous, nextSessionId, running) {
+  if (!previous || previous.sessionId !== nextSessionId) return Boolean(running)
+  return Boolean(running) && !previous.running
+}
+
+function WalletDockGlyph({ model }) {
+  const spendArc = Math.max(0, Math.min(100, numeric(model.spendRatio) * 100))
+  const balanceArc = Math.max(0, Math.min(100, numeric(model.balanceRatio) * 100))
+  return h(
+    'svg',
+    {
+      className: 'das-wallet-dock-glyph',
+      viewBox: '0 0 18 18',
+      width: 15,
+      height: 15,
+      'aria-hidden': true,
+      focusable: 'false',
+    },
+    h('circle', { className: 'das-wallet-dock-track', cx: 9, cy: 9, r: 6.35 }),
+    spendArc > 0
+      ? h('circle', {
+          className: 'das-wallet-dock-arc das-wallet-dock-arc--spend',
+          cx: 9,
+          cy: 9,
+          r: 6.35,
+          pathLength: 100,
+          strokeDasharray: `${spendArc} ${100 - spendArc}`,
+          transform: 'rotate(-90 9 9)',
+        })
+      : null,
+    balanceArc > 0
+      ? h('circle', {
+          className: 'das-wallet-dock-arc das-wallet-dock-arc--balance',
+          cx: 9,
+          cy: 9,
+          r: 6.35,
+          pathLength: 100,
+          strokeDasharray: `${balanceArc} ${100 - balanceArc}`,
+          strokeDashoffset: -spendArc,
+          transform: 'rotate(-90 9 9)',
+        })
+      : null,
+  )
+}
+
+/*
+ * Composer footer entry. It sits after DSH's cache-hit reading and before its
+ * context meter, and opens the full wallet as a body-level popover so the
+ * sticky composer's containing block cannot clip it.
+ */
+function WalletDock({ ctx, sessionId }) {
+  const scheme = useThemeScheme(ctx)
+  const listState = useStoreValue(ctx.sessions.list)
+  const bindingInfo = useMemo(() => {
+    try {
+      const binding = ctx.sessions.binding(sessionId)
+      return { binding, session: (binding && binding.session) || null }
+    } catch {
+      return { binding: null, session: null }
+    }
+  }, [ctx, sessionId, listState])
+  const sessionSnapshot = useStoreValue(bindingInfo.session)
+  const row = listState && listState.byId ? listState.byId[sessionId] : null
+  const running =
+    row && typeof row.running === 'boolean'
+      ? row.running
+      : Boolean(sessionSnapshot && sessionSnapshot.running)
+  const usageFace = useMemo(() => {
+    try {
+      return bindingInfo.session && bindingInfo.session.projections
+        ? bindingInfo.session.projections.faceOf('tokenUsage')
+        : null
+    } catch {
+      return null
+    }
+  }, [bindingInfo.session])
+  const activityFace = useMemo(() => {
+    try {
+      return bindingInfo.session && bindingInfo.session.projections
+        ? bindingInfo.session.projections.faceOf('contextActivity')
+        : null
+    } catch {
+      return null
+    }
+  }, [bindingInfo.session])
+  const usageValue = useStoreValue(usageFace)
+  const activityValue = useStoreValue(activityFace)
+  const usage = usageValue || ZERO_USAGE
+  const spend = useMemo(
+    () => deriveSpend(activityValue || null, usage, Date.now()),
+    [activityValue, usage],
+  )
+  const account = useAccount(ctx)
+  const summary = walletDockSummary(spend, account)
+  const [open, setOpen] = useState(false)
+  const transition = useRef({ sessionId: null, running: false })
+  const triggerRef = useRef(null)
+  const panelRef = useRef(null)
+  const [anchor, setAnchor] = useState(null)
+
+  useEffect(() => {
+    const previous = transition.current
+    if (shouldOpenWallet(previous, sessionId, running)) setOpen(true)
+    transition.current = { sessionId, running }
+  }, [sessionId, running])
+
+  useEffect(() => {
+    if (!open) return undefined
+    let frame = 0
+    const measure = () => {
+      if (frame) return
+      const schedule =
+        typeof window.requestAnimationFrame === 'function'
+          ? window.requestAnimationFrame.bind(window)
+          : (callback) => window.setTimeout(callback, 16)
+      frame = schedule(() => {
+        frame = 0
+        const rect = triggerRef.current && triggerRef.current.getBoundingClientRect()
+        if (rect) setAnchor(walletPopoverAnchor(rect, window.innerWidth, window.innerHeight))
+      })
+    }
+    const cancel = () => {
+      if (!frame) return
+      if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(frame)
+      else window.clearTimeout(frame)
+      frame = 0
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    window.addEventListener('scroll', measure, true)
+    let observer = null
+    try {
+      if (typeof ResizeObserver === 'function' && triggerRef.current) {
+        observer = new ResizeObserver(measure)
+        observer.observe(triggerRef.current)
+      }
+    } catch {
+      observer = null
+    }
+    return () => {
+      cancel()
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', measure, true)
+      try {
+        if (observer) observer.disconnect()
+      } catch {
+        /* ignore observer cleanup */
+      }
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return undefined
+    const dismiss = (event) => {
+      const target = event.target
+      if (triggerRef.current && triggerRef.current.contains(target)) return
+      if (panelRef.current && panelRef.current.contains(target)) return
+      setOpen(false)
+    }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  if (!sessionId) return null
+
+  const trigger = h(
+    'button',
+    {
+      type: 'button',
+      ref: triggerRef,
+      className: 'das-wallet-dock-trigger',
+      'data-das-wallet-dock': 'trigger',
+      'aria-haspopup': 'dialog',
+      'aria-expanded': open,
+      'aria-label': summary.ariaLabel,
+      title: '用量与钱包',
+      onClick: () => {
+        if (!open && triggerRef.current) {
+          setAnchor(
+            walletPopoverAnchor(
+              triggerRef.current.getBoundingClientRect(),
+              window.innerWidth,
+              window.innerHeight,
+            ),
+          )
+        }
+        setOpen((value) => !value)
+      },
+    },
+    h(WalletDockGlyph, { model: summary.model }),
+    h(
+      'span',
+      { className: 'das-wallet-dock-label' },
+      h('span', { className: 'das-wallet-dock-title' }, '用量与钱包'),
+      h('span', { className: 'das-wallet-dock-value' }, summary.spendText),
+      h('span', { className: 'das-wallet-dock-sep', 'aria-hidden': true }, '·'),
+      h('span', { className: 'das-wallet-dock-balance' }, '余额 '),
+      h('span', { className: 'das-wallet-dock-value' }, summary.balanceText),
+    ),
+  )
+
+  const popover =
+    open && anchor && ReactDOM && typeof ReactDOM.createPortal === 'function'
+      ? ReactDOM.createPortal(
+          h(
+            'div',
+            {
+              ref: panelRef,
+              className: 'das-wallet-popover',
+              'data-das-wallet-popover': 'true',
+              'data-das-theme': scheme,
+              role: 'dialog',
+              'aria-label': '用量与钱包',
+              style: {
+                left: anchor.left,
+                bottom: anchor.bottom,
+                width: anchor.width,
+                maxHeight: anchor.maxHeight,
+              },
+            },
+            h(SidebarBoundary, { embedded: true }, h(WalletPanel, { ctx, sessionId, account })),
+          ),
+          document.body,
+        )
+      : null
+
+  return h(React.Fragment, null, h('span', { className: 'das-wallet-dock' }, trigger), popover)
+}
+
+function RailContent({ ctx, sessionId }) {
+  const account = useAccount(ctx)
+  return h(WalletPanel, { ctx, sessionId, account })
 }
 
 function RailApp({ ctx }) {
@@ -2387,7 +2660,21 @@ function apply(ctx) {
   )
   ctx.effect(() => retireLegacySidebarTabs(ctx), `${NAME}: retire legacy sidebar tabs`)
 
-  ctx.effect(() => mountWalletRail(ctx), `${NAME}: chat-adjacent wallet rail`)
+  ctx.effect(
+    () =>
+      ctx.slots.inject('conversation.composer.dock', () =>
+        ctx.slots.register(
+          {
+            name: 'conversation.composer.dock',
+            id: 'apple-wallet',
+            order: 2,
+            label: '用量与钱包',
+          },
+          (props) => h(WalletDock, { ctx, sessionId: props && props.sessionId }),
+        ),
+      ),
+    `${NAME}: composer wallet dock`,
+  )
 }
 
 const inject = [
@@ -2418,6 +2705,9 @@ if (typeof globalThis !== 'undefined' && globalThis.__DSH_APPLE_SIDEBAR_TEST__) 
     formatDuration,
     watchTaskRuns,
     revealNativeSessionPanel,
+    walletDockSummary,
+    walletPopoverAnchor,
+    shouldOpenWallet,
     retireLegacySidebarTab,
     retireLegacySidebarTabs,
     RATES,

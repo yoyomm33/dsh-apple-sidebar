@@ -2048,3 +2048,145 @@
     font-size: 9px;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Composer footer wallet (v0.4.0)                                             */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * A native-looking statistic pill that borrows the exact metrics of DSH's
+ * cache-hit and context-meter controls. The coloured dual ring ties it back to
+ * the full wallet popover without breaking the calm footer row.
+ */
+.das-wallet-dock {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.das-wallet-dock-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 1px 8px;
+  border: none;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, rgba(127, 127, 127, 0.9));
+  font-family: inherit;
+  font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.das-wallet-dock-trigger[aria-expanded="true"] {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.12));
+  color: var(--dsw-alias-label-secondary, inherit);
+}
+
+@media (hover: hover) {
+  .das-wallet-dock-trigger:hover {
+    background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.12));
+    color: var(--dsw-alias-label-secondary, inherit);
+  }
+}
+
+.das-wallet-dock-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.das-wallet-dock-glyph {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.das-wallet-dock-track {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0.2;
+}
+
+.das-wallet-dock-arc {
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+
+.das-wallet-dock-arc--spend {
+  stroke: #ffb45e;
+}
+
+.das-wallet-dock-arc--balance {
+  stroke: #38d8c4;
+}
+
+.das-wallet-dock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.das-wallet-dock-title {
+  font-weight: 500;
+}
+
+.das-wallet-dock-value {
+  color: var(--dsw-alias-label-secondary, inherit);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.das-wallet-dock-balance {
+  color: inherit;
+}
+
+.das-wallet-dock-sep {
+  opacity: 0.55;
+}
+
+/* The wallet itself keeps its v0.3.0 glass surface inside a fixed portal. */
+.das-wallet-popover {
+  position: fixed;
+  z-index: 1150;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: 28px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-scrollbar-bg-l2, rgba(127, 127, 127, 0.3)) transparent;
+  animation: das-wallet-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.das-wallet-popover > .das-root.das-rail {
+  height: auto;
+  max-height: none;
+}
+
+@keyframes das-wallet-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .das-wallet-popover {
+    animation: none;
+  }
+}
